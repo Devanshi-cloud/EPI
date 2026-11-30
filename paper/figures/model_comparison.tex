@@ -1,0 +1,14 @@
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=24pt, width=0.86\linewidth, height=7cm,
+  ylabel={Test-set R²}, xlabel={Regression model},
+  ymin=0, ymax=0.8, symbolic x coords={Linear,Forest,Boosting},
+  xtick=data, xticklabels={Linear Regression,Random Forest,Gradient Boosting},
+  xticklabel style={font=\small, rotate=15, anchor=east},
+  nodes near coords, nodes near coords style={font=\small},
+  grid=major, grid style={draw=gray!18},
+  title={Reported predictive model comparison}
+]
+\addplot[fill=epiTeal, draw=epiTeal] coordinates {(Linear,0.666) (Forest,0.695) (Boosting,0.673)};
+\end{axis}
+\end{tikzpicture}

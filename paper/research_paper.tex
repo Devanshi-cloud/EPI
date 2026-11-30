@@ -1,0 +1,150 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{float}
+
+\definecolor{epiTeal}{HTML}{167D8D}
+\definecolor{epiInk}{HTML}{172B3A}
+\hypersetup{colorlinks=true,linkcolor=epiTeal,citecolor=epiTeal,urlcolor=epiTeal}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\title{Socioeconomic Development and Environmental Performance:\\A Cross-Country Analysis and Predictive Dashboard}
+\author{Environmental Performance Analysis Project}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This study examines how socioeconomic development is associated with country-level environmental performance. We combine the Yale Environmental Performance Index (EPI) with World Bank indicators for 176 countries and analyze economic prosperity, secondary-school enrollment, urbanization, employment, and unemployment. Exploratory analysis reports a strong positive association between log GDP per capita and EPI (Pearson $r\approx0.78$), while secondary-school enrollment is also positively associated ($r\approx0.63$ on the available cases). Linear regression, random forest, and gradient boosting regressors are compared using a held-out test set and cross-validation. The project reports the random forest as the strongest of the three, with test $R^2=0.695$, test mean absolute error (MAE) $=5.53$, and mean cross-validation $R^2=0.621$. We also describe an interactive Streamlit dashboard for country-level exploration, indicator mapping, model comparison, and scenario prediction. Because the data are cross-sectional and observational, the findings are associational and the simulator is not a causal policy model.
+\end{abstract}
+
+\textbf{Keywords:} Environmental Performance Index; socioeconomic development; cross-country analysis; random forest; interactive dashboard
+
+\section{Introduction}
+Environmental performance is shaped by many interacting economic, social, institutional, and ecological conditions. Cross-country comparisons can help describe how environmental outcomes covary with development indicators, but aggregate associations do not by themselves identify causal mechanisms. This project investigates the relationship between the EPI and socioeconomic indicators and packages the analysis into an interactive dashboard.
+
+The analysis addresses five practical questions: whether income, educational participation, urbanization, and labor-market indicators are associated with EPI; which countries depart from income-based expectations; and how effectively a small set of socioeconomic variables predicts EPI in the observed dataset. The purpose is exploratory and predictive, not causal.
+
+\section{Data and Measures}
+The analytical file, \texttt{data/merged\_data.csv}, contains 176 country records. Environmental outcomes are taken from the Yale EPI release, including the overall EPI score and dimensions such as air quality, waste management, and environmental health. Socioeconomic features are matched from World Bank indicator series: GDP per capita, gross secondary enrollment, urban population share, employment-to-population ratio, and unemployment rate. The project notebook selects recent available observations (principally 2024, and 2023 for secondary enrollment) before country-level merging.
+
+The predictive feature vector is
+\[
+\mathbf{x}_i = (\log(\mathrm{GDPpc}_i),\; \mathrm{Enrollment}_i,\; \mathrm{Urban}_i,\; \mathrm{Employment}_i,\; \mathrm{Unemployment}_i),
+\]
+and the target is the country EPI score $y_i$. GDP per capita is log-transformed to reduce the influence of its right-skewed scale. Missing feature values are handled with median imputation in the model pipeline. The project reports 176 matched countries; secondary enrollment has substantial missingness in its source series, so the effective sample for pairwise analyses can be smaller (129 countries for the reported enrollment correlation).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.65cm and 0.8cm,
+  box/.style={rectangle, rounded corners=3pt, draw=epiTeal, fill=epiTeal!7, text=epiInk, align=center, minimum height=1.0cm, text width=2.55cm, font=\small},
+  out/.style={rectangle, rounded corners=3pt, draw=epiTeal, fill=epiTeal!13, text=epiInk, align=center, minimum height=1.05cm, text width=2.65cm, font=\small},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick, draw=epiTeal}
+]
+\node[box] (epi) {Yale EPI\\overall + dimensions};
+\node[box, right=of epi] (wb) {World Bank\\five socioeconomic indicators};
+\node[box, right=of wb] (merge) {Country matching\\cleaning + imputation};
+\node[out, right=of merge] (analysis) {EDA + regression\\and evaluation};
+\node[out, below=of analysis] (dash) {Streamlit dashboard\\explore + simulate};
+\draw[arrow] (epi) -- (merge);
+\draw[arrow] (wb) -- (merge);
+\draw[arrow] (merge) -- (analysis);
+\draw[arrow] (analysis) -- (dash);
+\end{tikzpicture}
+\caption{Project data and analysis workflow. The dashboard serves the merged indicators and the fitted random-forest pipeline.}
+\label{fig:workflow}
+\end{figure}
+
+\section{Methods}
+\subsection{Exploratory analysis}
+We use descriptive summaries and pairwise relationships to examine how EPI varies with socioeconomic measures. Since GDP per capita is strongly right-skewed, the income association is assessed on the logarithmic scale as well as on the original scale. Figure~\ref{fig:income} plots the merged country observations against log GDP per capita; its line is a descriptive ordinary least-squares trend, not a causal estimate.
+
+\subsection{Predictive modeling}
+The notebook evaluates three regression approaches: ordinary linear regression, random-forest regression, and gradient-boosting regression. Median imputation is incorporated into the fitted pipeline for incomplete feature values. The project README reports test-set $R^2$ and MAE together with mean cross-validation $R^2$; the best-performing model is serialized as \texttt{models/rf\_pipeline.joblib} and loaded by the dashboard. The repository documentation does not specify the exact split seed, test fraction, cross-validation fold count, or full hyperparameter search; these are therefore not inferred here.
+
+\subsection{Interactive application}
+The Streamlit application provides five views: an overview, a country explorer, an interactive world map, model-performance comparison, and a what-if simulator. The country explorer shows actual and model-predicted scores. The simulator changes socioeconomic inputs and returns a model prediction. Such predictions describe the fitted model's response over the observed feature domain; they must not be interpreted as the effect of an intervention.
+
+\section{Results}
+\subsection{Socioeconomic associations}
+The project reports a Pearson correlation of approximately $0.719$ between raw GDP per capita and EPI, increasing to approximately $0.777$ after log-transforming income. This indicates a strong positive cross-country association in the analyzed sample. Secondary-school enrollment has a reported positive correlation of approximately $0.633$ with EPI among the 129 countries with observed enrollment data. Urban population is described as moderately associated with EPI and selected environmental dimensions. Employment and unemployment have comparatively weak direct relationships with the overall EPI in the project analysis. These summary relationships may reflect confounding, measurement differences, and the composition of the countries with available data.
+
+\begin{figure}[H]
+\centering
+\input{figures/epi_gdp_scatter.tex}
+\caption{Country EPI scores plotted against GDP per capita on a logarithmic axis. Each point is a merged-data record; the plotted trend is descriptive.}
+\label{fig:income}
+\end{figure}
+
+\subsection{Model performance}
+The random forest has the highest reported test-set $R^2$ and lowest test MAE among the evaluated models. Its cross-validation mean $R^2$ is also highest. Table~\ref{tab:models} reproduces the model metrics documented by the project; Figure~\ref{fig:models} visualizes the test-set $R^2$ values.
+
+\begin{table}[H]
+\centering
+\caption{Reported regression-model performance.}
+\label{tab:models}
+\begin{tabular}{lrrr}
+\toprule
+Model & Test $R^2$ & Test MAE & Mean CV $R^2$ \\
+\midrule
+Linear Regression & 0.666 & 6.36 & 0.577 \\
+Random Forest & \textbf{0.695} & \textbf{5.53} & \textbf{0.621} \\
+Gradient Boosting & 0.673 & 5.69 & 0.576 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\input{figures/model_comparison.tex}
+\caption{Reported test-set $R^2$ by model. The values are project evaluation results, rather than a new model run.}
+\label{fig:models}
+\end{figure}
+
+\section{Discussion}
+The findings are consistent with a broad positive association between economic resources and measured environmental performance, while the education association suggests that social development may also covary with environmental outcomes. The differences between the three regression models are modest: random forest performs best on the project-reported metrics, but the test $R^2$ of 0.695 leaves meaningful country-level variation unexplained. Predictor importance or scenario movement should not be taken as evidence of a causal effect.
+
+The dashboard translates the analysis into an accessible exploratory tool. Country comparisons, a choropleth view, and model-based scenarios can help users formulate questions and inspect patterns. They are not substitutes for primary data checks, domain expertise, or policy evaluation. Country-level averages can also obscure substantial within-country inequality and local variation.
+
+\section{Limitations}
+Several limitations qualify interpretation. First, the analysis is cross-sectional and observational; temporal ordering and causal identification are not established. Second, the effective sample is small for flexible machine-learning models, and missingness—especially in enrollment—reduces the cases available for some associations. Third, indicators may refer to different years and have different definitions or coverage. Median imputation supports prediction but can attenuate variation and does not model why values are missing. Fourth, performance depends on an evaluation split and cross-validation procedure whose exact configuration is not specified in the repository summary; the reported metrics should be reproduced and documented before external comparison. Finally, EPI is a composite index, so findings depend on its construction and component weighting.
+
+\section{Conclusion}
+This project combines EPI and World Bank data to describe cross-country relationships between socioeconomic development and environmental performance, compare three regression models, and provide an interactive dashboard. Log GDP per capita has the strongest reported pairwise association with EPI, and a random forest modestly outperforms the linear and gradient-boosted baselines in the reported test and cross-validation metrics. The analysis is best understood as exploratory and predictive. Future work should document the complete evaluation protocol, assess temporal generalization, quantify uncertainty, and use designs capable of supporting causal claims.
+
+\section*{Reproducibility and project materials}
+The analysis notebook is \texttt{environmental\_analysis.ipynb}; the dashboard is \texttt{app.py}. The paper figures can be regenerated from the repository root with \texttt{python paper/generate\_figures.py}. Compile this document from the \texttt{paper/} directory with \texttt{pdflatex research\_paper.tex} (run twice for references and final cross-references). No external image downloads are required; the figures are generated as native TikZ/PGFPlots code from the project CSV and documented model metrics.
+
+\begin{thebibliography}{9}
+\bibitem{epi}
+Yale Center for Environmental Law \& Policy.
+\newblock \emph{Environmental Performance Index} (2026 release).
+\newblock \url{https://epi.yale.edu/}.
+
+\bibitem{worldbank}
+World Bank.
+\newblock \emph{World Development Indicators}.
+\newblock \url{https://databank.worldbank.org/source/world-development-indicators}.
+
+\bibitem{project}
+Devanshi-cloud.
+\newblock \emph{EPI: Environmental Performance Analysis Project} (project repository, accessed November 2026).
+\newblock \url{https://github.com/Devanshi-cloud/EPI}.
+\end{thebibliography}
+\end{document}
