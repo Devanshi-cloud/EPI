@@ -6,7 +6,7 @@ The project combines exploratory data analysis, statistical analysis, machine le
 
 ## Live Dashboard
 
-[Open the interactive Streamlit dashboard](https://global-epi-insights.streamlit.app)
+https://s2phkgcel9yfopjdcpls5t.streamlit.app/
 
 ## Project Overview
 
